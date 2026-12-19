@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>DIMAX SOS - Emergency Response</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        html, body { height: 100%; width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
+        body { background: #1a1a2e; display: flex; justify-content: center; align-items: flex-start; min-height: 100%; }
+        .full-screen { position: relative; top: 0; left: 0; right: 0; bottom: 0; width: 100%; min-height: 100%; display: flex; justify-content: center; align-items: flex-start; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 12px; }
+        @supports (-webkit-touch-callout: none) { .full-screen { min-height: -webkit-fill-available; } }
+        .container { max-width: 400px; width: 100%; min-height: 95%; max-height: none; background: white; border-radius: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); overflow: hidden; animation: slideUp 0.4s ease; display: flex; flex-direction: column; margin: 20px 0; }
+        .landing-header { background: linear-gradient(135deg, #ff4d4d 0%, #cc0000 100%); padding: 20px 15px; text-align: center; color: white; flex-shrink: 0; }
+        .landing-logo { font-size: 32px; font-weight: 900; display: block; letter-spacing: 1px; margin-bottom: 4px; }
+        .landing-sub { font-size: 14px; opacity: 0.95; display: block; margin-bottom: 6px; }
+        .landing-tagline { font-size: 11px; display: inline-block; background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; }
+        .tab-container { display: flex; border-bottom: 2px solid #e0e0e0; background: white; flex-shrink: 0; }
+        .tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; color: #666; font-weight: 600; font-size: 15px; }
+        .tab.active { color: #ff4d4d; border-bottom: 3px solid #ff4d4d; }
+        .content-scroll { flex: 1; overflow-y: auto; padding: 20px 15px; background: white; -webkit-overflow-scrolling: touch; }
+        .form-container { display: none; }
+        .form-container.active { display: block; }
+        .form-container h2 { color: #333; margin-bottom: 20px; font-size: 22px; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 4px; color: #555; font-weight: 500; font-size: 13px; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; background: white; }
+        .form-group input:focus { outline: none; border-color: #ff4d4d; }
+        .btn-primary { width: 100%; padding: 14px; background: linear-gradient(135deg, #ff4d4d, #cc0000); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .btn-primary:active { transform: scale(0.98); }
+        .footer { text-align: center; padding: 12px 15px; background: #f8f9fa; color: #666; font-size: 11px; border-top: 1px solid #e0e0e0; flex-shrink: 0; }
+        .footer .company { color: #ff4d4d; font-weight: 600; }
+        .sos-page { display: none; max-width: 400px; width: 100%; min-height: 95%; max-height: none; background: white; border-radius: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); overflow: hidden; flex-direction: column; margin: 20px 0; }
+        .sos-page.active { display: flex; }
+        .sos-header { background: linear-gradient(135deg, #ff4d4d 0%, #cc0000 100%); padding: 15px; text-align: center; color: white; flex-shrink: 0; }
+        .sos-logo { font-size: 22px; font-weight: 900; display: block; letter-spacing: 1px; }
+        .sos-content { flex: 1; display: flex; flex-direction: column; padding: 10px 15px 5px 15px; background: white; }
+        .user-info-card { background: #f8f9fa; padding: 8px; border-radius: 12px; text-align: center; border-left: 4px solid #ff4d4d; flex-shrink: 0; margin-bottom: 5px; }
+        .user-name-display { font-size: 18px; font-weight: bold; color: #333; }
+        .user-group-display { color: #ff4d4d; font-weight: 600; font-size: 13px; margin-top: 2px; }
+        .sos-button-container { display: flex; justify-content: center; align-items: center; flex: 1; min-height: 0; margin: 5px 0; position: relative; }
+        .sos-button { width: 280px; height: 280px; border-radius: 50%; background: linear-gradient(135deg, #ff4d4d, #cc0000); border: 10px solid #ffb3b3; color: white; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 25px 50px rgba(255,68,68,0.5); transition: all 0.2s ease; position: relative; }
+        .sos-button.active { transform: scale(0.94); border-color: #ff4d4d; background: linear-gradient(135deg, #b30000, #800000); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,68,68,0.7); } 70% { box-shadow: 0 0 0 25px rgba(255,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(255,68,68,0); } }
+        .timer-display { font-size: 28px; font-weight: 700; margin-bottom: 5px; font-family: monospace; background: rgba(0,0,0,0.3); padding: 5px 15px; border-radius: 30px; letter-spacing: 2px; }
+        .sos-text { font-size: 70px; font-weight: 900; margin-bottom: 8px; text-shadow: 3px 3px 0 rgba(0,0,0,0.2); line-height: 1; }
+        .sos-engaged { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+        .sos-press-to-stop { font-size: 16px; font-weight: 500; }
+        .sos-instruction { font-size: 16px; font-weight: 500; text-align: center; padding: 0 10px; line-height: 1.3; }
+        .location-counter-badge { position: absolute; top: -10px; right: -10px; background: #ff4d4d; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); z-index: 10; }
+        .status-message { margin: 4px 0; padding: 6px; border-radius: 8px; font-size: 12px; text-align: center; font-weight: 500; flex-shrink: 0; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .location-note { font-size: 11px; color: #666; text-align: center; margin: 2px 0 4px; padding: 4px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #ff4d4d; flex-shrink: 0; }
+        .location-stats { font-size: 11px; color: #666; text-align: center; margin: 2px 0 4px; padding: 4px; background: #f8f9fa; border-radius: 6px; border-left: 3px solid #ff4d4d; flex-shrink: 0; display: flex; justify-content: space-between; }
+        .next-update { font-size: 10px; color: #ff4d4d; font-weight: 600; }
+        .announcement-section { flex-shrink: 0; margin-top: 5px; border-top: 1px solid #e0e0e0; padding-top: 5px; }
+        .announcement-title { font-size: 12px; font-weight: 600; color: #ff4d4d; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+        .announcement-content { background: #f8f9fa; padding: 8px; border-radius: 8px; font-size: 12px; color: #666; text-align: center; border-left: 3px solid #ff4d4d; font-style: italic; }
+        .hidden { display: none !important; }
+        .loading-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26, 26, 46, 0.9); display: flex; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.3s ease; }
+        .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+        .loading-spinner { width: 50px; height: 50px; border: 5px solid #ffb3b3; border-top-color: #ff4d4d; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .location-prompt { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 10000; padding: 20px; }
+        .location-prompt.hidden { display: none; }
+        .location-prompt-content { background: white; border-radius: 20px; padding: 30px; max-width: 350px; text-align: center; animation: slideUp 0.3s ease; }
+        .location-prompt-content h3 { color: #ff4d4d; margin-bottom: 15px; font-size: 24px; }
+        .location-prompt-content p { color: #333; margin-bottom: 20px; line-height: 1.6; font-size: 15px; }
+        .location-prompt-content .highlight { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; text-align: left; }
+        .location-prompt-content .highlight i { color: #ff4d4d; font-style: normal; font-weight: bold; }
+        .location-prompt-content .note { color: #666; font-size: 13px; margin-top: 15px; font-style: italic; }
+        .location-prompt-buttons { display: flex; justify-content: center; margin-top: 25px; }
+        .location-prompt-btn { padding: 14px 40px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; font-size: 16px; background: #ff4d4d; color: white; min-width: 150px; }
+        .location-prompt-btn:hover { background: #cc0000; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,77,77,0.3); }
+        .location-icon { font-size: 48px; margin-bottom: 15px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div></div>
+
+    <div id="locationPrompt" class="location-prompt hidden">
+        <div class="location-prompt-content">
+            <div class="location-icon">📍</div>
+            <h3>Enable Location Access</h3>
+            <p>To ensure your safety during emergencies, please enable location services on your device.</p>
+            <div class="highlight">
+                <i>📱 For Safari users:</i> Please set location access to <strong>"While Using the App"</strong> when prompted.<br><br>
+                This allows responders to track your location in real-time during an emergency.<br><br>
+                <strong>⚠️ Important:</strong> During an SOS, please keep this app open and your screen on for continuous location tracking.
+                The app will pause updates if your phone goes to sleep or you switch to other apps.<br>
+            </div>
+            <p class="note">You can always enable location later in your browser settings.</p>
+            <div class="location-prompt-buttons">
+                <button id="okLocationBtn" class="location-prompt-btn">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="full-screen">
+        <div id="landingPage" class="container">
+            <div class="landing-header">
+                <span class="landing-logo">DIMAX SOS</span>
+                <span class="landing-sub">Emergency Response System</span>
+                <span class="landing-tagline">🇵🇭 Ligtas ang bawat Pilipino</span>
+            </div>
+
+            <div class="tab-container">
+                <div class="tab active" onclick="switchTab('login')">Login</div>
+                <div class="tab" onclick="switchTab('register')">Register</div>
+            </div>
+
+            <div class="content-scroll">
+                <div id="loginForm" class="form-container active">
+                    <h2>Mag-login</h2>
+                    <form id="loginFormElement">
+                        <div class="form-group"><label>Email</label><input type="email" id="loginEmail" placeholder="email@example.com" required></div>
+                        <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="********" required></div>
+                        <button type="submit" class="btn-primary">Mag-login</button>
+                    </form>
+                    <div id="loginMessage" style="margin-top: 10px;"></div>
+                </div>
+
+                <div id="registerForm" class="form-container">
+                    <h2>Magparehistro</h2>
+                    <form id="registerFormElement">
+                        <div class="form-group"><label>Pangalan</label><input type="text" id="firstName" placeholder="Juan" required></div>
+                        <div class="form-group"><label>Apelyido</label><input type="text" id="lastName" placeholder="Dela Cruz" required></div>
+                        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="email@example.com" required></div>
+                        <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="6+ characters" required minlength="6"></div>
+                        <div class="form-group"><label>Contact Number</label><input type="tel" id="contactNumber" placeholder="09123456789" required pattern="[0-9]{11}" maxlength="11"></div>
+                        <div class="form-group"><label>Registration Code</label><input type="text" id="regCode" placeholder="Enter DIMAX code" required></div>
+                        <button type="submit" class="btn-primary">Magparehistro</button>
+                    </form>
+                    <div id="registerMessage" style="margin-top: 10px;"></div>
+                </div>
+            </div>
+
+            <div class="footer">
+                <span>🚨 DIMAX SOS</span><br>
+                <span>Developed by <span class="company">RP8 & Dimax</span></span>
+            </div>
+        </div>
+
+        <div id="sosPage" class="sos-page">
+            <div class="sos-header"><span class="sos-logo">DIMAX Emergency</span></div>
+            <div class="sos-content">
+                <div class="user-info-card">
+                    <div class="user-name-display" id="displayName"></div>
+                    <div class="user-group-display" id="groupBadge"></div>
+                </div>
+                <div class="sos-button-container">
+                    <button id="sosButton" class="sos-button">
+                        <div class="timer-display" id="sosTimer">00:00:00</div>
+                        <span class="sos-text">SOS</span>
+                        <span class="sos-instruction">Pindutin kung may emergency</span>
+                    </button>
+                    <div id="locationCounter" class="location-counter-badge hidden">0</div>
+                </div>
+                <div id="sosStatus" class="status-message"></div>
+                <div class="location-stats" id="locationStats">
+                    <span id="locationCount">📍 Updates: 0</span>
+                    <span id="lastUpdateTime">⏱️ Last: --:--</span>
+                </div>
+                <div id="nextUpdateTimer" class="next-update hidden"></div>
+                <div id="locationNote" class="location-note">📍 Ibahagi ang location</div>
+                <div class="announcement-section">
+                    <div class="announcement-title"><span>📢 Announcement</span></div>
+                    <div class="announcement-content">⚙️ Work in progress</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== REPLACE WITH YOUR NEW FIREBASE CONFIG =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyBXE3cnFZwFH7EhxwdIWjHh18s-xfWpCFs",
+            authDomain: "dimax-sos.firebaseapp.com",
+            projectId: "dimax-sos",
+            storageBucket: "dimax-sos.firebasestorage.app",
+            messagingSenderId: "1003766190116",
+            appId: "1:1003766190116:web:921944e615fa39260a08b1"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const USERS_COLLECTION = 'registered_users';
+        const EMERGENCIES_COLLECTION = 'emergencies';
+        const LOCATION_HISTORY_COLLECTION = 'location_history';
+        const CODES_COLLECTION = 'registration_codes';
+        const GROUPS_COLLECTION = 'groups';
+
+        let isSOSActive = false;
+        let isProcessing = false;
+        let watchId = null;
+        let currentEmergencyId = null;
+        let currentUser = null;
+        let locationUpdateCount = 0;
+        let timerInterval = null;
+        let sosStartTime = null;
+        let lastLocationUpdate = null;
+        let updateInterval = null;
+        let nextUpdateTimer = null;
+        let lastLocationPosition = null;
+        let authCheckInProgress = false;
+
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const sosButton = document.getElementById('sosButton');
+        const statusDiv = document.getElementById('sosStatus');
+        const locationNote = document.getElementById('locationNote');
+        const locationPrompt = document.getElementById('locationPrompt');
+        const okLocationBtn = document.getElementById('okLocationBtn');
+
+        okLocationBtn.addEventListener('click', () => { locationPrompt.classList.add('hidden'); });
+
+        auth.onAuthStateChanged(async (user) => {
+            if (authCheckInProgress) return;
+            authCheckInProgress = true;
+            try {
+                if (user) {
+                    try {
+                        const userDoc = await db.collection(USERS_COLLECTION).doc(user.uid).get();
+                        if (!userDoc.exists) {
+                            await auth.signOut();
+                            showLandingPage();
+                            showLoginMessage('Your account has been deleted. Please register again.', 'info');
+                            return;
+                        }
+                        currentUser = userDoc.data();
+                        const activeEmergencies = await db.collection(EMERGENCIES_COLLECTION)
+                            .where('userId', '==', user.uid).where('status', '==', 'active').get();
+                        if (!activeEmergencies.empty) {
+                            const emergencyDoc = activeEmergencies.docs[0];
+                            currentEmergencyId = emergencyDoc.id;
+                            isSOSActive = true;
+                            const historyCount = await db.collection(LOCATION_HISTORY_COLLECTION)
+                                .where('emergencyId', '==', currentEmergencyId).get();
+                            locationUpdateCount = historyCount.size;
+                            const emergencyData = emergencyDoc.data();
+                            if (emergencyData.timestamp) sosStartTime = emergencyData.timestamp.toDate();
+                            if (emergencyData.currentLocation) {
+                                lastLocationPosition = emergencyData.currentLocation;
+                                lastLocationUpdate = new Date();
+                            }
+                        }
+                        showSOSPage();
+                    } catch (error) {
+                        console.error('Error verifying user:', error);
+                        await auth.signOut();
+                        showLandingPage();
+                        showLoginMessage('Session error. Please login again.', 'error');
+                    }
+                } else {
+                    showLandingPage();
+                }
+            } finally {
+                authCheckInProgress = false;
+                setTimeout(() => loadingOverlay.classList.add('hidden'), 300);
+            }
+        });
+
+        document.getElementById('registerFormElement').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const registerMsg = document.getElementById('registerMessage');
+            registerMsg.innerHTML = '⏳ Registering...';
+            registerMsg.className = 'message info';
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const contactNumber = document.getElementById('contactNumber').value;
+            const regCode = document.getElementById('regCode').value;
+            try {
+                const codeSnapshot = await db.collection(CODES_COLLECTION).where('code', '==', regCode).get();
+                if (codeSnapshot.empty) { registerMsg.innerHTML = '❌ Invalid registration code'; registerMsg.className = 'message error'; return; }
+                const codeDoc = codeSnapshot.docs[0];
+                const codeData = codeDoc.data();
+                const groupDoc = await db.collection(GROUPS_COLLECTION).doc(codeData.groupId).get();
+                if (!groupDoc.exists) { registerMsg.innerHTML = '❌ Group not found'; registerMsg.className = 'message error'; return; }
+                const userCred = await auth.createUserWithEmailAndPassword(email, password);
+                await db.collection(USERS_COLLECTION).doc(userCred.user.uid).set({
+                    userId: userCred.user.uid, firstName, lastName, email, contactNumber,
+                    groupId: codeData.groupId, groupName: groupDoc.data().name,
+                    registeredAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'active', registeredWithCode: regCode
+                });
+                await codeDoc.ref.update({
+                    lastUsedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    usageCount: firebase.firestore.FieldValue.increment(1)
+                }).catch(() => {});
+                registerMsg.innerHTML = '✅ Registration successful!';
+                registerMsg.className = 'message success';
+                setTimeout(() => locationPrompt.classList.remove('hidden'), 1000);
+            } catch (error) {
+                console.error('Registration error:', error);
+                if (error.code === 'auth/email-already-in-use') registerMsg.innerHTML = '❌ Email already registered';
+                else if (error.code === 'auth/weak-password') registerMsg.innerHTML = '❌ Password too weak (min 6 characters)';
+                else registerMsg.innerHTML = '❌ ' + error.message;
+                registerMsg.className = 'message error';
+            }
+        });
+
+        document.getElementById('loginFormElement').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const loginMsg = document.getElementById('loginMessage');
+            loginMsg.innerHTML = '⏳ Logging in...';
+            loginMsg.className = 'message info';
+            try {
+                await auth.signInWithEmailAndPassword(
+                    document.getElementById('loginEmail').value,
+                    document.getElementById('loginPassword').value
+                );
+            } catch (error) {
+                loginMsg.innerHTML = '❌ ' + error.message;
+                loginMsg.className = 'message error';
+            }
+        });
+
+        sosButton.addEventListener('click', async () => {
+            if (isProcessing) return;
+            if (isSOSActive) await stopSOS();
+            else {
+                statusDiv.innerHTML = '📍 Getting your location...';
+                statusDiv.className = 'status-message info';
+                try {
+                    const position = await requestLocation();
+                    await startSOSWithLocation(position);
+                } catch (error) {
+                    console.error('Location error:', error);
+                    statusDiv.innerHTML = '⚠️ Location access denied. Sending SOS without location...';
+                    statusDiv.className = 'status-message warning';
+                    await startSOSWithoutLocation();
+                }
+            }
+        });
+
+        async function startSOSWithLocation(position) {
+            try {
+                const user = auth.currentUser;
+                if (!user) throw new Error('Not logged in');
+                const userDoc = await db.collection(USERS_COLLECTION).doc(user.uid).get();
+                const userData = userDoc.data();
+                locationUpdateCount = 1;
+                const now = new Date();
+                const emergencyData = {
+                    userId: user.uid,
+                    userName: `${userData.firstName} ${userData.lastName}`,
+                    contactNumber: userData.contactNumber,
+                    groupId: userData.groupId, groupName: userData.groupName,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'active',
+                    initialLocation: { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy },
+                    currentLocation: { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy, updateNumber: locationUpdateCount, timestamp: now.toISOString() },
+                    locationUpdateCount: locationUpdateCount
+                };
+                const docRef = await db.collection(EMERGENCIES_COLLECTION).add(emergencyData);
+                currentEmergencyId = docRef.id;
+                await db.collection(LOCATION_HISTORY_COLLECTION).add({
+                    emergencyId: currentEmergencyId, userId: user.uid, sequence: locationUpdateCount,
+                    location: { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy },
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(), clientTimestamp: now.toISOString()
+                });
+                isSOSActive = true;
+                sosStartTime = now;
+                lastLocationUpdate = now;
+                lastLocationPosition = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
+                sosButton.classList.add('active');
+                document.querySelector('.sos-instruction').innerHTML = '<span class="sos-engaged">ENGAGED</span><br><span class="sos-press-to-stop">PRESS TO STOP</span>';
+                document.getElementById('locationCounter').classList.remove('hidden');
+                document.getElementById('locationCounter').textContent = locationUpdateCount;
+                document.getElementById('locationCount').textContent = `📍 Updates: ${locationUpdateCount}`;
+                document.getElementById('lastUpdateTime').textContent = `⏱️ Last: ${now.toLocaleTimeString()}`;
+                statusDiv.innerHTML = '✅ SOS Active - Location tracking every 1 minute';
+                statusDiv.className = 'status-message success';
+                locationNote.innerHTML = `📍 Location #${locationUpdateCount} shared`;
+                startTimer();
+                startOneMinuteUpdates(currentEmergencyId);
+            } catch (error) {
+                console.error('SOS error:', error);
+                statusDiv.innerHTML = '❌ Failed to send SOS';
+                statusDiv.className = 'status-message error';
+            }
+        }
+
+        async function startSOSWithoutLocation() {
+            try {
+                const user = auth.currentUser;
+                if (!user) throw new Error('Not logged in');
+                const userDoc = await db.collection(USERS_COLLECTION).doc(user.uid).get();
+                const userData = userDoc.data();
+                const emergencyData = {
+                    userId: user.uid, userName: `${userData.firstName} ${userData.lastName}`,
+                    contactNumber: userData.contactNumber, groupId: userData.groupId, groupName: userData.groupName,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'active', locationPermission: false, locationDenied: true
+                };
+                const docRef = await db.collection(EMERGENCIES_COLLECTION).add(emergencyData);
+                currentEmergencyId = docRef.id;
+                isSOSActive = true;
+                sosStartTime = new Date();
+                sosButton.classList.add('active');
+                document.querySelector('.sos-instruction').innerHTML = '<span class="sos-engaged">ENGAGED</span><br><span class="sos-press-to-stop">PRESS TO STOP</span>';
+                statusDiv.innerHTML = '✅ SOS Active - No location sharing';
+                statusDiv.className = 'status-message success';
+                locationNote.innerHTML = '📍 Location denied - Responders cannot track you';
+                startTimer();
+            } catch (error) {
+                console.error('SOS error:', error);
+                statusDiv.innerHTML = '❌ Failed to send SOS';
+                statusDiv.className = 'status-message error';
+            }
+        }
+
+        async function stopSOS() {
+            isProcessing = true;
+            try {
+                stopTracking();
+                if (updateInterval) { clearInterval(updateInterval); updateInterval = null; }
+                if (nextUpdateTimer) { clearInterval(nextUpdateTimer); nextUpdateTimer = null; }
+                if (currentEmergencyId) {
+                    await db.collection(EMERGENCIES_COLLECTION).doc(currentEmergencyId).update({
+                        status: 'completed',
+                        endedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        totalLocationUpdates: locationUpdateCount,
+                        finalLocation: lastLocationPosition ? { ...lastLocationPosition, timestamp: lastLocationUpdate ? lastLocationUpdate.toISOString() : null, updateNumber: locationUpdateCount } : null
+                    });
+                }
+                resetSOSButton();
+                statusDiv.innerHTML = '✅ SOS Stopped - Emergency ended';
+                statusDiv.className = 'status-message info';
+            } catch (error) {
+                console.error('Stop SOS error:', error);
+                statusDiv.innerHTML = '❌ Error stopping SOS';
+                statusDiv.className = 'status-message error';
+            } finally { setTimeout(() => { isProcessing = false; }, 2000); }
+        }
+
+        function showSOSPage() {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('sosPage').classList.add('active');
+            if (currentUser) {
+                document.getElementById('displayName').textContent = `${currentUser.firstName} ${currentUser.lastName}`;
+                if (currentUser.groupName) document.getElementById('groupBadge').textContent = `👥 ${currentUser.groupName}`;
+            }
+            if (isSOSActive) {
+                sosButton.classList.add('active');
+                document.querySelector('.sos-instruction').innerHTML = '<span class="sos-engaged">ENGAGED</span><br><span class="sos-press-to-stop">PRESS TO STOP</span>';
+                document.getElementById('locationCounter').classList.remove('hidden');
+                document.getElementById('locationCounter').textContent = locationUpdateCount;
+                document.getElementById('locationCount').textContent = `📍 Updates: ${locationUpdateCount}`;
+                document.getElementById('sosStatus').innerHTML = '✅ SOS Active - Location updates every 1 minute';
+                if (lastLocationUpdate) {
+                    document.getElementById('lastUpdateTime').textContent = `⏱️ Last: ${lastLocationUpdate.toLocaleTimeString()}`;
+                    document.getElementById('locationNote').innerHTML = `📍 Last location: #${locationUpdateCount}`;
+                }
+                if (sosStartTime) startTimer();
+                if (currentEmergencyId) startOneMinuteUpdates(currentEmergencyId);
+            } else resetSOSButton();
+        }
+
+        function showLandingPage() {
+            document.getElementById('landingPage').style.display = 'block';
+            document.getElementById('sosPage').classList.remove('active');
+            resetSOSButton();
+        }
+
+        function showLoginMessage(message, type) {
+            const loginMsg = document.getElementById('loginMessage');
+            if (loginMsg) { loginMsg.innerHTML = message; loginMsg.className = `message ${type}`; }
+        }
+
+        function resetSOSButton() {
+            isSOSActive = false;
+            currentEmergencyId = null;
+            locationUpdateCount = 0;
+            sosStartTime = null;
+            lastLocationUpdate = null;
+            lastLocationPosition = null;
+            isProcessing = false;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (updateInterval) { clearInterval(updateInterval); updateInterval = null; }
+            if (nextUpdateTimer) { clearInterval(nextUpdateTimer); nextUpdateTimer = null; }
+            stopTracking();
+            sosButton.classList.remove('active');
+            document.querySelector('.sos-instruction').innerHTML = 'Pindutin kung may emergency';
+            document.getElementById('sosStatus').innerHTML = '';
+            document.getElementById('locationNote').innerHTML = '📍 Ibahagi ang location';
+            document.getElementById('locationCounter').classList.add('hidden');
+            document.getElementById('locationCounter').textContent = '0';
+            document.getElementById('locationCount').textContent = '📍 Updates: 0';
+            document.getElementById('lastUpdateTime').textContent = '⏱️ Last: --:--';
+            document.getElementById('sosTimer').textContent = '00:00:00';
+            document.getElementById('nextUpdateTimer').classList.add('hidden');
+        }
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.form-container').forEach(f => f.classList.remove('active'));
+            if (tab === 'login') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('registerForm').classList.add('active');
+            }
+        };
+
+        function requestLocation() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) { reject(new Error('Geolocation not supported')); return; }
+                navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+            });
+        }
+
+        function startTimer() {
+            if (!sosStartTime) sosStartTime = new Date();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!sosStartTime) return;
+                const now = new Date();
+                const diff = Math.floor((now - sosStartTime) / 1000);
+                const hours = Math.floor(diff / 3600);
+                const minutes = Math.floor((diff % 3600) / 60);
+                const seconds = diff % 60;
+                document.getElementById('sosTimer').textContent =
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        async function updateLocation(emergencyId) {
+            if (!emergencyId || !isSOSActive) return false;
+            try {
+                const position = await requestLocation();
+                locationUpdateCount++;
+                const now = new Date();
+                const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+                const locationData = {
+                    lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy,
+                    speed: position.coords.speed, heading: position.coords.heading, altitude: position.coords.altitude
+                };
+                await db.collection(EMERGENCIES_COLLECTION).doc(emergencyId).update({
+                    currentLocation: { ...locationData, updateNumber: locationUpdateCount, timestamp: now.toISOString() },
+                    lastUpdate: timestamp, locationUpdateCount: locationUpdateCount
+                });
+                await db.collection(LOCATION_HISTORY_COLLECTION).add({
+                    emergencyId: emergencyId, userId: auth.currentUser.uid, sequence: locationUpdateCount,
+                    location: locationData, timestamp: timestamp, clientTimestamp: now.toISOString()
+                });
+                lastLocationUpdate = now;
+                lastLocationPosition = locationData;
+                document.getElementById('locationCounter').textContent = locationUpdateCount;
+                document.getElementById('locationCount').textContent = `📍 Updates: ${locationUpdateCount}`;
+                document.getElementById('lastUpdateTime').textContent = `⏱️ Last: ${now.toLocaleTimeString()}`;
+                document.getElementById('locationNote').innerHTML = `📍 Location #${locationUpdateCount} shared`;
+                return true;
+            } catch (error) {
+                console.error('Location update failed:', error);
+                locationUpdateCount++;
+                document.getElementById('locationCounter').textContent = locationUpdateCount;
+                document.getElementById('locationCount').textContent = `📍 Updates: ${locationUpdateCount}`;
+                document.getElementById('locationNote').innerHTML = `⚠️ Location #${locationUpdateCount} failed: ${error.message}`;
+                return false;
+            }
+        }
+
+        function startOneMinuteUpdates(emergencyId) {
+            if (!emergencyId) return;
+            if (updateInterval) clearInterval(updateInterval);
+            if (nextUpdateTimer) clearInterval(nextUpdateTimer);
+            document.getElementById('nextUpdateTimer').classList.remove('hidden');
+            function updateCountdown() {
+                const now = new Date();
+                const secondsLeft = 60 - now.getSeconds();
+                document.getElementById('nextUpdateTimer').textContent = `⏱️ Next update in ${secondsLeft} seconds`;
+            }
+            nextUpdateTimer = setInterval(updateCountdown, 1000);
+            const now = new Date();
+            const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+            setTimeout(() => {
+                if (isSOSActive && emergencyId) {
+                    updateLocation(emergencyId);
+                    updateInterval = setInterval(() => {
+                        if (isSOSActive && emergencyId) updateLocation(emergencyId);
+                    }, 60000);
+                }
+            }, msUntilNextMinute);
+        }
+
+        function stopTracking() {
+            if (watchId) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isSOSActive && currentEmergencyId) {
+                db.collection(LOCATION_HISTORY_COLLECTION).where('emergencyId', '==', currentEmergencyId).get()
+                    .then(snapshot => {
+                        locationUpdateCount = snapshot.size;
+                        document.getElementById('locationCounter').textContent = locationUpdateCount;
+                        document.getElementById('locationCount').textContent = `📍 Updates: ${locationUpdateCount}`;
+                    });
+            }
+        });
+
+        if ('Notification' in window) Notification.requestPermission();
+        setTimeout(() => loadingOverlay.classList.add('hidden'), 3000);
+    </script>
+</body>
+</html>
